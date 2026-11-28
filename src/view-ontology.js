@@ -2,10 +2,14 @@
 import {$, app, esc, setCatalog} from './app-state.js';
 import {ROLE_NAMES, TRAITS} from './ontology.js';
 import {abilityImage, loadChampionAbilities} from './catalog.js';
+import {BUILD_TEMPLATES} from './templates.js';
 import {ontologyInfo, ontologyNeighborhood, searchOntology} from './graph.js';
 
 // 타원 배치에서 노드가 겹치지 않는 최대 수. 나머지는 개수만 안내한다.
 const GRAPH_NODE_LIMIT = 24;
+const DAMAGE_LABELS = {physical: '물리 피해', magic: '마법 피해', mixed: '혼합 피해'};
+const damageLabel = damage => esc(DAMAGE_LABELS[damage] || damage);
+const buildLabel = build => esc(BUILD_TEMPLATES[build]?.label || build);
 const RELATION_LABELS = {
   AVAILABLE_IN: '패치',
   PLAYS_ROLE: '역할',
@@ -160,12 +164,14 @@ function championDetail(entity) {
     ? entity.editorialRoles.map(role => esc(ROLE_NAMES[role] || role)).join(' · ')
     : '역할 미검토';
   const damage =
-    entity.editorialDamage && entity.editorialDamage !== 'unknown' ? esc(entity.editorialDamage) : '피해 유형 미검토';
+    entity.editorialDamage && entity.editorialDamage !== 'unknown'
+      ? damageLabel(entity.editorialDamage)
+      : '피해 유형 미검토';
   const variants = Object.entries(entity.editorialByRole || {})
     .map(([role, override]) => {
       const parts = [
-        override.damage && esc(override.damage),
-        override.build && esc(override.build),
+        override.damage && damageLabel(override.damage),
+        override.build && `빌드 ${buildLabel(override.build)}`,
         override.traits && override.traits.map(trait => esc(TRAITS[trait] || trait)).join('·'),
       ].filter(Boolean);
       return `${esc(ROLE_NAMES[role] || role)}: ${parts.join(' / ')}`;

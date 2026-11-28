@@ -1,6 +1,6 @@
 # Rift Draft 제품 명세
 
-상태: 2026-10-08, 1차 범위. 로컬 프로토타입에서 확인한 사용자 흐름과 다음 구현 목표를 고정한다. 공개·출시 승인을 뜻하지 않는다.
+상태: 2026-10-08 1차 범위, 2026-11-28 갱신. Rift Draft는 **개인용 로컬 도구**다(2026-11-28 오너 결정). 공개 서비스 운영과 Riot 제품 등록은 범위 밖이며, 이 문서는 출시 승인을 뜻하지 않는다.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ The UI has three primary pages that share the same patch-aware ontology and prof
 2. **Ban-pick** — manually enter bans and both teams' picks, set the user's role, and receive next-pick candidates based on available slots, draft context, champion pool, preference, mastery, and only verified meta statistics. The user chooses the pick.
 3. **Items** — choose a champion and draft context to view a patch-valid item build draft, component paths, situational alternatives, and recommendation evidence. Item selection or purchase is never automated.
 
-Navigation, patch/data status, and profile preferences are shared across pages. The first release is a normal web application; live game-state integration remains out of scope.
+Navigation, patch/data status, and profile preferences are shared across pages. The app runs as a local web application (`npm start`); a static web demo without server features is also built. In the local version the ban-pick page can read the League client's champ-select session read-only (see **Client Integration**). In-game state (gold, inventory, timers) remains out of scope.
 
 ## Architecture
 
@@ -33,13 +33,23 @@ Navigation, patch/data status, and profile preferences are shared across pages. 
 
 ## Core Rules
 
-- 픽·밴·아이템 구매는 사용자가 결정한다. 1차 버전은 수동 입력과 조회 중심이며 자동 픽·밴·구매나 실시간 경기 연결을 하지 않는다.
+- 픽·밴·아이템 구매는 사용자가 결정한다. 수동 입력과 조회가 기본이며, 로컬 실행판은 롤 클라이언트의 밴픽 세션을 읽기 전용으로 받아 입력을 채울 수 있다. 자동 픽·밴·구매와 게임 진행 중 상태 연결은 하지 않는다.
 - 챔피언 풀 포함, 선호도, 자가평가 숙련도, 팀 조합, 메타 통계는 서로 다른 추천 근거로 표시한다. 미입력을 0점 숙련으로 추정하지 않는다.
 - 정적 사실, 사람이 작성한 의미 주석, OP.GG 통계, 추천 점수를 각각 출처·버전과 함께 추적한다.
 - OP.GG 통계는 요청·응답의 패치, 티어 집단, 지역, 큐, 포지션 범위가 확인된 경우에만 반영한다. 범위를 추정하거나 지원되지 않는 필터를 조용히 무시하지 않는다.
 - 챔피언/아이템 정보와 구매 제약은 동일한 Data Dragon 버전에서 읽는다. Riot 데이터 버전과 OP.GG 패치 표기는 별도로 보존하고 명시적인 매핑 없이는 비교하지 않는다.
 - 표본 수·정의·불확실성이 충분히 확인되지 않은 통계는 승률 개선이나 인과 효과로 표현하지 않는다.
 - 알 수 없는 챔피언·효과·통계 범위는 `unknown`으로 표시하며 부재나 0으로 간주하지 않는다.
+
+## Client Integration (LCU, read-only)
+
+로컬 실행판의 밴픽 페이지는 사용자가 **클라이언트 연동**을 켰을 때 같은 PC의 롤 클라이언트(LCU)에서 밴픽 세션을 읽는다.
+
+- 로컬 서버만 클라이언트에 접속한다. 접속 정보는 클라이언트 설치 폴더의 `lockfile`(또는 `LOL_LOCKFILE`)이나 실행 중인 클라이언트 프로세스 인자에서 찾는다.
+- 호출은 `GET /lol-champ-select/v1/session` 하나다. 픽·밴·채팅 등 클라이언트에 쓰는 API는 호출하지 않는다.
+- 브라우저는 로컬 서버의 `/api/lcu/champ-select`를 2초마다 조회한다. 서버는 세션을 챔피언 ID·포지션·밴·내 역할·진행 단계로 줄여 넘기며, 소환사 이름·PUUID 같은 식별 정보는 브라우저로 보내지 않는다.
+- 클라이언트가 상대 포지션을 공개하지 않으면 의미 프로필의 주 역할로 추정 배치하고 화면에 "추정"으로 표시한다. 사용자가 고친 슬롯은 세션이 바뀔 때까지 유지한다.
+- 클라이언트가 없거나 밴픽 화면이 아니면 오류 대신 상태를 표시하고, 수동 입력은 계속 쓸 수 있다. 웹 데모에서는 이 기능을 숨긴다.
 
 ## Data And Contracts
 
@@ -52,17 +62,18 @@ Navigation, patch/data status, and profile preferences are shared across pages. 
 
 ## Non-Goals
 
-- 실시간 게임 상태·인벤토리 연동, 라이브 오버레이.
+- 게임 진행 중 상태(골드·인벤토리·타이머) 연동, 라이브 오버레이. 클라이언트 연동은 위의 밴픽 세션 읽기로 한정한다.
 - 게임 클라이언트에 행동을 쓰거나 사용자를 대신한 픽·밴·구매.
 - Riot 계정 로그인/개인 프로필 수집, 숨겨진 상대 정보 또는 계정 추적.
-- 1차 출시에서 학습 모델이 승률을 높인다는 주장.
+- 공개 서비스 운영, Riot 개발자 포털 제품 등록, 유료화·광고. 개인용 로컬 도구이며 웹 데모는 API 키 없이 공개 정적 데이터만 쓰는 비상업 시연이다.
+- 학습 모델이나 추천이 승률을 높인다는 주장.
 - 수동 검토 없이 LLM이 생성한 효과·상성 주석을 사실로 채택하는 기능.
 
 ## Open Decisions
 
 - OP.GG MCP 도구가 현재 시점에 정확한 티어, 게임 큐, 서버, 라인, 과거 패치를 각각 필터링하는지와 응답에 실제 반환 범위를 넣는지 확인이 필요하다.
 - 표본 최소치와 신뢰도 표시 기준은 MCP 응답의 실제 표본 수와 정의를 확인한 뒤 확정한다.
-- 공개 배포 전 Riot 제품 등록, 정책 심사, 고지 문구·데이터 보존 계획을 확인한다.
+- 메타 통계를 추천 점수에 넣는 방식(Plans 3.1)과 추천 품질 평가 방식(Plans 3.2)은 오너가 정한다.
 - 현재 규모에서 클라이언트 메모리 그래프가 충분한지 사용성·성능으로 확인한다. 공유 상태/다중 사용자 요구가 생길 때 DB 도입을 다시 결정한다.
 
 ## Links

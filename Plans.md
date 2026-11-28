@@ -1,19 +1,25 @@
 # Rift Draft 1차 제품 계획
 
-> 범위: 사용자가 밴과 픽을 수동 입력하고, 개인 취향과 숙련도를 반영한 다음 픽 추천을 받는다. 선택 픽을 바탕으로 패치와 조합 조건을 고려한 아이템 초안을 본다. OP.GG는 티어·지역·포지션·패치 통계를 조회하는 자료원으로 활용한다. 실시간 게임 데이터 연동은 이후 단계다.
+> 범위: 사용자가 밴과 픽을 수동 입력하고, 개인 취향과 숙련도를 반영한 다음 픽 추천을 받는다. 선택 픽을 바탕으로 패치와 조합 조건을 고려한 아이템 초안을 본다. OP.GG는 티어·지역·포지션·패치 통계를 조회하는 자료원으로 활용한다. 로컬 실행판은 롤 클라이언트의 밴픽 세션을 읽기 전용으로 받아 입력을 채울 수 있다(7.2). 게임 진행 중 상태 연동은 범위 밖이다.
 
 > 제품 구조: UI는 **온톨로지 탐색 / 밴픽 / 아이템** 세 페이지다. 첫 버전은 현재 게임 catalog와 편집 의미 관계를 JavaScript 객체 그래프로 처리한다. DB는 필요성이 확인될 때 다시 평가한다.
 
-## 현재 상태 (2026-11-08 갱신)
+## 완성 기준 (2026-11-28 오너 결정)
 
-- **완료:** 세 페이지 UI, JavaScript 온톨로지(효과·상쇄 관계 포함), 온톨로지 경로 기반 상황별 대안 아이템, 미주석 풀 챔피언 `데이터 부족` 후보와 풀 챔피언 플레이 역할 지정, Data Dragon 백엔드 동기화, OP.GG 실응답 fixture·`MetaEstimate` 정규화·요청/응답 범위 표, 템플릿↔통계 빌드 비교, 로컬 데이터 안내·삭제, 테스트 가능한 서버와 프록시 가드레일, 화면 모듈 분리, ESLint·Prettier·CI 워크플로, 두 패치 평가.
-- **실행 증거:** `npm run check`, `npm test` 104개, `npm run build`, `npm run smoke`, `npm run qa` 17개 흐름(실제 OP.GG 조회 포함), `npm run validate-data`, `npm run evaluate`(두 패치 212개 시나리오 제약 위반 0건)가 통과한다.
-- **막힌 작업과 이유:**
-  - 3.1·2.5: OP.GG 응답이 지역·패치 반환 범위를 밝히지 않아 메타 통계를 추천 점수에 넣을 수 없다. 범위를 밝히는 다른 제공자나 OP.GG 측 변경이 필요하다.
-  - 2.2: 나머지 129명의 초안 주석(`src/champion-drafts.js`, reviewStatus `draft`)을 넣어 카탈로그 173명 전원에 프로필이 있다. 사람 검토 대기.
-  - 3.2: 실제 선택 레이블이 없어 Recall@K·NDCG를 산출할 수 없다.
-  - 5.1: 고지문(Riot 표준 문구 원문·번역, 비상업, 개인정보 미수집, 데이터 출처, OP.GG 무관)은 화면 푸터와 README에 반영했다. Riot 제품 등록과 정책 최종 확인은 사람이 해야 한다.
-  - 6.7: 원격 저장소 연결은 사용자 결정이다. CI 워크플로 파일은 준비돼 있다.
+- Rift Draft는 **개인용 로컬 도구**다. GitHub에서 사이드 프로젝트로 보여 줄 수 있게 정리돼 있으면 완성으로 본다.
+- Riot 제품 등록과 공개 서비스 운영(5.1)은 개인용 도구라 범위 밖이다. GitHub Pages 웹 데모는 API 키 없이 공개 정적 데이터만 쓰는 비상업 시연으로 유지한다.
+- 메타 통계의 추천 점수 반영(3.1)과 추천 평가(3.2)의 방식, 챔피언 주석 초안(2.2·7.4)의 검토는 오너가 정한다. 그 전까지 손대지 않는다.
+
+## 현재 상태 (2026-11-28 갱신)
+
+- **완료:** 세 페이지 UI, JavaScript 온톨로지(효과·상쇄 관계 포함), 온톨로지 경로 기반 상황별 대안 아이템, 미주석 풀 챔피언 `데이터 부족` 후보와 풀 챔피언 플레이 역할 지정, Data Dragon 백엔드 동기화, OP.GG 실응답 fixture·`MetaEstimate` 정규화·요청/응답 범위 표, 템플릿↔통계 빌드 비교, 로컬 데이터 안내·삭제, 테스트 가능한 서버와 프록시 가드레일, 화면 모듈 분리, ESLint·Prettier·CI, 두 패치 평가, 웹 데모(GitHub Pages), 롤 클라이언트 밴픽 세션 읽기, OP.GG 상성 참고, 포지션별 주석, 역할별 주력 챔피언 등록, 랭킹 지연 측정.
+- **실행 증거 (2026-11-28, 패치 16.23.1):** `npm run check`, `npm test` 123개, `npm run smoke`, `npm run qa` 20개 흐름(실제 OP.GG 조회·가짜 롤 클라이언트 포함), `npm run validate-data`(템플릿 아이템 56개·프로필 173명), `npm run evaluate`(두 패치 212개 시나리오 제약 위반 0건), `npm run bench`(픽 추천 p95 1ms 미만)가 통과한다. GitHub Actions CI가 PR·push마다 check·test·evaluate·build·smoke를 실행한다.
+- **오너 결정 대기:**
+  - 3.1·2.5: 메타 통계를 추천 점수에 넣는 방식. OP.GG 응답이 지역·패치 반환 범위를 밝히지 않아 현재 gate는 닫혀 있다.
+  - 3.2: 추천 평가 방식. 실제 선택 레이블이 없어 Recall@K·NDCG를 산출하지 않는다.
+  - 2.2·7.4: 챔피언 주석 초안 129명과 포지션별 차이의 사람 검토.
+- **범위 밖:** 5.1 Riot 제품 등록·공개 서비스(개인용 도구). 게임 진행 중 상태 연동.
+- 2026-11-28 마무리 작업에서 한 것과 하지 않은 것은 [implementation-status.md](docs/implementation-status.md#2026-11-28-마무리)에 있다.
 
 ## Spec delta
 
@@ -21,14 +27,14 @@
 
 ## team_validation_mode
 
-`subagent` — Product, Architecture, QA/Security 관점에서 현재 `README.md`, `docs/system-contract.md`, `docs/implementation-status.md`, 실행 코드와 OP.GG 공식 저장소 정보를 읽기 전용으로 교차 검토했다. 채택한 개선은 외부 스코프 gate, 아이템 버전 일치, 전체 챔피언 fallback, 로컬 개인정보 삭제 경로다. 아래 검증 결과는 제안이며 아직 실행하지 않았다.
+`subagent` — Product, Architecture, QA/Security 관점에서 현재 `README.md`, `docs/system-contract.md`, `docs/implementation-status.md`, 실행 코드와 OP.GG 공식 저장소 정보를 읽기 전용으로 교차 검토했다. 채택한 개선은 외부 스코프 gate, 아이템 버전 일치, 전체 챔피언 fallback, 로컬 개인정보 삭제 경로다.
 
 ## 로컬 정합성·품질 기준선
 
 - `spec.md`가 새 product SSOT다. 현 README/system contract/implementation status와 모순되면 이 제품 범위를 기준으로 동기화한다.
-- **formatter_baseline:** Prettier 3.9.10과 ESLint 9.39.5(devDependency 고정)를 도입했다. `npm run check`가 문법·린트·포맷을 검사한다. `.github/workflows/ci.yml`이 Node 20·22에서 check·test·build·smoke를 실행하며, 원격 저장소 연결 후 동작한다.
-- 2026-11-08에 git 저장소를 만들었다(`main`). 포맷 전용 커밋은 `.git-blame-ignore-revs`로 blame에서 제외한다. 원격 저장소·CI는 없다.
-- 다음 Phase의 테스트는 구현 작업의 일부로 작성·실행한다. 본 계획 작성 turn에서는 테스트를 실행하지 않았다.
+- **formatter_baseline:** Prettier 3.9.10과 ESLint 9.39.5(devDependency 고정)를 도입했다. `npm run check`가 문법·린트·포맷을 검사한다. `.github/workflows/ci.yml`이 Node 20·22에서 check·test·evaluate·build·smoke를 실행한다.
+- 2026-11-08에 git 저장소를 만들었다(`main`). 포맷 전용 커밋은 `.git-blame-ignore-revs`로 blame에서 제외한다. 원격 저장소는 github.com/FranciscoPark/lolontology(공개)이고 CI와 Pages 배포가 동작한다.
+- 테스트는 구현 작업의 일부로 작성·실행한다.
 
 ## 우선순위·평가
 
@@ -36,10 +42,10 @@
 |---|---|
 | Required | 세 페이지 UI, JavaScript 온톨로지 모델, OP.GG 실응답/필터 gate, 응답 정규화·범위 검증, 픽 개인화 유지, 패치별 item 유효성, 추천 평가와 브라우저 사용성/데이터 삭제 |
 | Recommended | 의미 관계를 지원 가능한 전체 champion으로 단계적 확장, 패치·티어별 통계 커버리지 화면 |
-| Optional / 후속 | 승인된 범위가 확인된 후 실시간 읽기 전용 게임 상태. 이 1차 계획의 완료 조건은 아님 |
+| Optional / 후속 | 롤 클라이언트 밴픽 세션 읽기(7.2, 완료). 게임 진행 중 상태는 범위 밖 |
 | Reject / 1차 비목표 | 자동 픽·밴·구매, 게임 메모리 접근, OP.GG/공식 범위에 없는 과거 티어·패치 결과를 추정·가공해 노출 |
 
-**점수 (5점 만점, 계획상 평가):** Product Fit 5, Evidence Strength 4 (실제 OP.GG schema/응답은 미관측), User Value 5, Implementation Feasibility 4, Regression Safety 4, Strategic Leverage 4, Security Safety 4, Works In Practice 3 (브라우저/외부망 QA 미완). 높은 가치와 높은 provider 불확실성이 공존하므로 1차 gate에서 외부 계약을 먼저 확인한다.
+**점수 (5점 만점, 2026-10-08 계획 당시 평가):** Product Fit 5, Evidence Strength 4 (실제 OP.GG schema/응답은 미관측), User Value 5, Implementation Feasibility 4, Regression Safety 4, Strategic Leverage 4, Security Safety 4, Works In Practice 3 (브라우저/외부망 QA 미완). 높은 가치와 높은 provider 불확실성이 공존하므로 1차 gate에서 외부 계약을 먼저 확인한다.
 
 ## 단계와 작업
 
@@ -93,7 +99,7 @@
 
 | Task | 내용 | DoD | Depends | Status |
 |---|---|---|---|---|
-| 5.1 | `[Release]` `[lane:release]` `[tdd:skip:release-prep]` Riot 등록 및 현재 제품/외부 데이터 활용 정책·UI를 확인하고, 승인된 공개 경로와 고지문·개인정보 문서를 준비한다. | policy/제품 등록 및 외부 데이터 고지 상태를 기록한다. 승인되지 않은 공개/배포 경로는 릴리스되지 않는다. | 4.1, 4.2 | cc:blocked (고지문은 완료. Riot 제품 등록·정책 확인과 공개 범위는 사람 결정 필요) |
+| 5.1 | `[Release]` `[lane:release]` `[tdd:skip:release-prep]` Riot 등록 및 현재 제품/외부 데이터 활용 정책·UI를 확인하고, 승인된 공개 경로와 고지문·개인정보 문서를 준비한다. | policy/제품 등록 및 외부 데이터 고지 상태를 기록한다. 승인되지 않은 공개/배포 경로는 릴리스되지 않는다. | 4.1, 4.2 | 범위 밖 (2026-11-28 오너 결정: 개인용 로컬 도구라 Riot 제품 등록·공개 서비스는 하지 않는다. 고지문은 화면 푸터와 README에 반영돼 있다) |
 
 ### Phase 6: 2026-11-08 점검에서 도출한 개선 [P1–P3]
 
@@ -105,12 +111,14 @@
 | 6.4 | `[Refactor]` `[lane:fast]` `[tdd:skip:refactor-with-smoke]` `app.js`(약 700줄, 200자 넘는 템플릿 줄 31개)를 페이지별 렌더 모듈로 나누고 HTML 템플릿을 작은 함수로 분해한다. | 페이지별 모듈로 분리되고 `npm run smoke`와 서버 모드 브라우저 확인이 통과한다. 번들러가 새 모듈을 자동 포함한다. | 0.2 | cc:完了 |
 | 6.5 | `[Fix]` `[lane:fast]` `[tdd:required]` API 오류 처리. `localhost`로 접속하면 API가 텍스트 `Forbidden`을 반환하고 브라우저가 JSON 파싱 오류를 보인다. Host 허용에 `localhost`를 추가하거나 JSON 오류를 반환하고, 클라이언트는 비JSON 응답을 읽을 수 있는 메시지로 바꾼다. 새로고침 버튼이 클릭 이벤트를 옵션 객체로 넘기는 우연한 동작도 정리한다. | `localhost`와 `127.0.0.1` 모두 의도한 동작을 하고, 403·비JSON 응답이 원인을 설명하는 메시지로 표시된다. | - | cc:完了 |
 | 6.6 | `[QA]` `[lane:fast]` `[tdd:required]` `serve.mjs` 라우팅 테스트(경로 탈출·dotfile·Host/Origin 403·본문 크기 제한)와 템플릿 아이템 ID의 현재 패치 존재 검사(`npm run validate-data`)를 추가한다. | 서버 보안 규칙이 테스트로 고정되고, 패치 변경 시 사라진 템플릿 아이템을 명령 하나로 확인한다. | - | cc:完了 |
-| 6.7 | `[Setup]` `[lane:fast]` `[tdd:skip:tooling-config]` ESLint와 CI(test·check·build·smoke)를 추가하고 원격 저장소를 연결한다. | PR마다 네 검사가 자동 실행된다. | 0.2 | cc:blocked (원격 저장소 연결은 사용자 결정 필요. ESLint와 `.github/workflows/ci.yml`은 완료, 로컬에서 깨끗한 설치로 같은 단계 통과) |
+| 6.7 | `[Setup]` `[lane:fast]` `[tdd:skip:tooling-config]` ESLint와 CI(test·check·build·smoke)를 추가하고 원격 저장소를 연결한다. | PR마다 네 검사가 자동 실행된다. | 0.2 | cc:完了 (원격 저장소 github.com/FranciscoPark/lolontology 연결, PR·push마다 CI 실행) |
 | 6.8 | `[UX]` `[lane:fast]` `[tdd:skip:ui-polish]` 온톨로지 패치 필터를 자유 입력 대신 로드된 버전 선택으로 바꾸고, 예제 카탈로그의 낡은 아이템 이름(6655 루덴의 동반자→루덴의 메아리)을 고친다. | 존재하지 않는 패치를 입력해 빈 결과를 보는 경로가 없다. | - | cc:完了 |
 | 7.1 | `[Feature]` `[lane:fast]` 웹 데모(GitHub Pages)와 정적 모드, Riot·OP.GG 고지문. | 서버 없이 공식 카탈로그로 추천이 동작하고 서버 전용 기능은 숨겨진다. | - | cc:完了 |
 | 7.2 | `[Feature]` `[lane:fast]` 롤 클라이언트(LCU) 밴픽 세션 읽기 연동. 로컬 실행판 전용, 읽기 전용, 소환사 식별 정보 미전달. | 밴픽 중 아군·상대·밴·내 역할이 자동으로 채워진다. | - | cc:完了 |
 | 7.3 | `[Feature]` `[lane:fast]` 상위 후보 3명의 OP.GG 상성(강한·약한 상대 상위 3, 전체 승률)을 후보 카드에 참고로 표시. 점수 미반영. | 현재 상대 팀이 상성 목록에 있으면 강조된다. | 7.2 | cc:完了 |
 | 7.4 | `[Ontology]` `[lane:fast]` `[tdd:required]` 포지션별 의미 주석. 기본 프로필 + 포지션별 차이(`src/role-overrides.js`, 22명)와 흔한 부 포지션 추가(11명). 조합·추천·아이템 초안·그래프 관계가 슬롯 포지션의 프로필을 쓴다. | 같은 챔피언도 포지션에 따라 빌드 유형·피해·특성이 달라지고, 그래프 관계에 적용 포지션이 표시된다. | 2.2 | cc:完了 (사람 검토 대기) |
+| 7.5 | `[Feature]` `[lane:fast]` `[tdd:required]` 역할별 주력 챔피언 등록(2026-11-16). 역할 탭 옆에서 그 역할의 주력을 고르면 챔피언 풀에 넣고 플레이 역할을 그 역할로, 선호도를 최선호로 설정한다(`src/role-mains.js`). | 역할을 바꾸면 그 역할의 주력만 보이고, 해제하면 그 역할에서 빠지며 남은 역할이 없으면 풀에서도 빠진다. 선택 목록은 그 역할 챔피언을 앞에 둔다. | 6.2 | cc:完了 |
+| 7.6 | `[Docs/QA]` `[lane:fast]` 개인용 도구 마무리(2026-11-28). 문서를 실제와 맞추고 README에 스크린샷·실행 방법·구조 요약을 둔다. 랭킹 지연 측정(`npm run bench`)과 온톨로지 카드의 내부 키 노출을 고친다. | `npm test`·`check`·`smoke`·`qa`가 통과하고, 문서의 상태·테스트 수·범위가 코드와 일치한다. | 7.5 | cc:完了 |
 
 ## 결합 전 release gates
 
@@ -153,11 +161,7 @@
 
 ## 실행 시작 안내
 
-현재 남은 작업은 서로 연결된 외부 계약 검증과 product implementation이다.
-
-- 새 작업 세션을 시작할 명령: `claude`
-- 시작 후 입력: `/harness-work all`
-- 적합한 이유: Phase 0–4는 OP.GG fixture/schema gate에서 patch validation·평가까지 순서대로 이어진다.
+남은 작업(3.1·3.2·2.2·7.4)은 모두 오너 결정이나 사람 검토를 기다린다. 결정이 나면 해당 Task의 DoD부터 다시 확인한다.
 
 ## 계획 품질 점검 기록
 
