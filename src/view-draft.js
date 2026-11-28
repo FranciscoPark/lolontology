@@ -1,5 +1,5 @@
 // 밴픽 페이지: 팀 보드, 밴, 아군 조합 특성, 픽 후보 카드, 챔피언 선택 대화상자와 개인 설정 편집.
-import {$, app, esc, nameOf, save, toast} from './app-state.js';
+import {$, app, esc, nameOf, save, statsOptions, toast} from './app-state.js';
 import {PROFILES, ROLES, ROLE_NAMES, TRAITS, profileFor} from './ontology.js';
 import {isStaticDemo, portrait} from './catalog.js';
 import {assign, composition, emptyState, normalizeState, recommendPicks} from './engine.js';
@@ -68,6 +68,15 @@ function noFitReason() {
   return '입력된 조합 기준으로 이 후보가 추가로 채워 주는 부분은 없습니다 · 역할과 개인 설정 점수만 반영됐습니다.';
 }
 
+// 메타 통계와 개인 기록 기여는 조합·개인 설정 근거와 따로 보여준다.
+function statsNote(candidate) {
+  const lines = candidate.reasons
+    .filter(reason => reason.rule === 'meta' || reason.rule === 'record')
+    .map(reason => `<p>${esc(reason.text)} <b>${reason.points >= 0 ? '+' : ''}${reason.points}</b></p>`);
+  if (candidate.metaExcluded) lines.push(`<p class="muted">${esc(candidate.metaExcluded)}</p>`);
+  return lines.length ? `<div class="stats-note">${lines.join('')}</div>` : '';
+}
+
 function pickCard(candidate, rank) {
   const insufficient = candidate.dataStatus === 'insufficient';
   const traits = insufficient
@@ -78,7 +87,7 @@ function pickCard(candidate, rank) {
         .join(' · ') || '피해 중심 후보';
   const highlights =
     candidate.reasons
-      .filter(reason => reason.rule !== 'role')
+      .filter(reason => !['role', 'meta', 'record'].includes(reason.rule))
       .slice(0, 3)
       .map(reason => `<li>${esc(reason.text)}</li>`)
       .join('') || `<li>${noFitReason()}</li>`;
@@ -90,10 +99,11 @@ function pickCard(candidate, rank) {
   const heading = `<div class="pick-heading"><span class="rank">0${rank + 1}</span>${avatar(candidate.id)}<div class="pick-name"><h3>${esc(candidate.name)}</h3><small>${traits}</small></div><span class="score">${candidate.score}<small>적합 점수</small></span></div>`;
   const details = `<details><summary>근거와 한계</summary><p>${insufficient ? '의미 주석 없음 · 개인 입력만 반영' : PROFILES[candidate.id].reviewStatus === 'draft' ? '검토 전 초안 주석 · 사람 검토 대기' : '편집 주석'} · 규칙 ${esc(candidate.ruleVersion)}</p>${breakdown}${cautions}</details>`;
   const button = `<button class="select-pick" data-pick="${esc(candidate.id)}">${selected ? '선택됨 ✓' : '이 픽 선택 →'}</button>`;
+  const stats = statsNote(candidate);
   const counters = renderCounterNote(app.counterNotes[`${app.state.role}:${candidate.id}`], {
     enemies: app.state.enemies,
   });
-  return `<article class="pick-card ${rank === 0 ? 'top' : ''} ${insufficient ? 'insufficient' : ''}">${heading}<ul>${highlights}</ul>${counters}<div class="pick-bottom">${details}${button}</div></article>`;
+  return `<article class="pick-card ${rank === 0 ? 'top' : ''} ${insufficient ? 'insufficient' : ''}">${heading}<ul>${highlights}</ul>${stats}${counters}<div class="pick-bottom">${details}${button}</div></article>`;
 }
 
 export function renderDraft() {
@@ -113,7 +123,7 @@ export function renderDraft() {
   $('#composition').innerHTML = compositionSummary();
   $('#pool-count').textContent = state.pool.length;
   $('#pool-only').checked = state.poolOnly;
-  const picks = recommendPicks(state, catalog);
+  const picks = recommendPicks(state, catalog, statsOptions());
   $('#candidate-count').textContent = `${picks.length} candidates`;
   $('#recommendations').innerHTML = picks.length
     ? picks.slice(0, 3).map(pickCard).join('')
@@ -231,7 +241,7 @@ const EXAMPLE_DRAFT = {
 async function loadCounters() {
   const button = $('#opgg-counters'),
     role = app.state.role;
-  const top = recommendPicks(app.state, app.catalog).slice(0, 3);
+  const top = recommendPicks(app.state, app.catalog, statsOptions()).slice(0, 3);
   if (!top.length) return toast('상성을 조회할 후보가 없습니다.');
   button.disabled = true;
   try {

@@ -9,6 +9,7 @@ import {PAGES, bindNav, setPage} from './view-nav.js';
 import {bindDraft, renderDraft, renderPicker} from './view-draft.js';
 import {bindOpgg} from './view-opgg.js';
 import {bindClientSync} from './view-client.js';
+import {bindStats, loadStats} from './view-stats.js';
 
 function renderAll() {
   renderDraft();
@@ -28,7 +29,10 @@ async function refresh({automatic = false} = {}) {
     save();
     renderAll();
     if ($('#picker').open) renderPicker();
-    if (!automatic) toast('공식 챔피언·아이템 데이터를 저장했습니다.');
+    if (!automatic) {
+      toast('공식 챔피언·아이템 데이터를 저장했습니다.');
+      loadStats(renderAll);
+    }
   } catch (error) {
     app.dataError = error.message;
     if (!automatic) toast(`공식 데이터 연결 실패 · ${error.message}. 저장된 데이터는 유지합니다.`);
@@ -58,10 +62,12 @@ bindNav();
 bindOntology();
 bindDraft();
 bindOpgg();
-bindClientSync(() => {
+const redrawDraft = () => {
   renderDraft();
   if (!$('#page-items').hidden) renderGraphBuild();
-});
+};
+bindClientSync(redrawDraft, () => loadStats(redrawDraft));
+bindStats(redrawDraft);
 $('#refresh-data').onclick = () => refresh();
 $('#clear-local-data').onclick = clearLocalData;
 // 이미지가 없는 패치의 아이콘은 깨진 이미지 대신 숨긴다.
@@ -76,4 +82,4 @@ renderDraft();
 renderOntology();
 const requestedPage = location.hash.slice(1);
 if (PAGES.includes(requestedPage)) setPage(requestedPage);
-refresh({automatic: true});
+refresh({automatic: true}).then(() => loadStats(redrawDraft));

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "gameId": 7001,
+      "at": "2026-11-20T10:00:00.000Z",
+      "role": "MID",
+      "champion": "Orianna",
+      "before": {
+        "allies": ["Garen", "LeeSin", null, "Jinx", null],
+        "enemies": ["Aatrox", "Vi", "Ahri", null, "Thresh"],
+        "bans": ["Zed", null, null, null, null, "Yasuo", null, null, null, null]
+      },
+      "allies": ["Garen", "LeeSin", "Orianna", "Jinx", "Leona"],
+      "enemies": ["Aatrox", "Vi", "Ahri", "Caitlyn", "Thresh"],
+      "bans": ["Zed", null, null, null, null, "Yasuo", null, null, null, null],
+      "patch": "16.22",
+      "win": true
+    },
+    {
+      "gameId": 7002,
+      "at": "2026-11-20T11:00:00.000Z",
+      "role": "MID",
+      "champion": "Orianna",
+      "before": {"allies": [null, null, null, null, null], "enemies": [null, null, null, null, null], "bans": []},
+      "patch": "16.22",
+      "win": false
+    },
+    {
+      "gameId": 7003,
+      "at": "2026-11-21T09:00:00.000Z",
+      "role": "MID",
+      "champion": "Viktor",
+      "before": {
+        "allies": ["Garen", null, null, null, null],
+        "enemies": [null, null, "Syndra", null, null],
+        "bans": []
+      },
+      "patch": "16.22",
+      "win": null
+    },
+    {"gameId": 7004, "at": "2026-11-21T10:00:00.000Z", "role": "MID", "champion": "Ahri", "before": null, "win": true}
+  ]
+}

@@ -1784,3 +1784,18 @@ select {
 .counter-lists li.facing {
   color: var(--accent);
 }
+
+.stats-note {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-left: 2px solid var(--gold, #c8aa6e);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 12px;
+}
+.stats-note p {
+  margin: 0 0 4px;
+}
+.stats-summary {
+  margin: 8px 0;
+  font-size: 12px;
+}

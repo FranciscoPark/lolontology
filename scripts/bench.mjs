@@ -35,7 +35,10 @@ for (const version of EVAL_PATCHES) {
       started = performance.now();
       buildDraft(drafted, catalog, graph);
       const draftMs = performance.now() - started;
-      if (round) (timings.rank.push(rankMs), timings.draft.push(draftMs));
+      if (round) {
+        timings.rank.push(rankMs);
+        timings.draft.push(draftMs);
+      }
     }
   const rank = timings.rank.sort((a, b) => a - b),
     draft = timings.draft.sort((a, b) => a - b);

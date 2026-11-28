@@ -1,0 +1,290 @@
+{
+  "KR_1": {
+    "metadata": {
+      "matchId": "x"
+    },
+    "info": {
+      "gameVersion": "16.22.512.1234",
+      "queueId": 420,
+      "platformId": "KR",
+      "participants": [
+        {
+          "championId": 86,
+          "teamPosition": "TOP",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 64,
+          "teamPosition": "JUNGLE",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 103,
+          "teamPosition": "MIDDLE",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 222,
+          "teamPosition": "BOTTOM",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 412,
+          "teamPosition": "UTILITY",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 266,
+          "teamPosition": "TOP",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 254,
+          "teamPosition": "JUNGLE",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 61,
+          "teamPosition": "MIDDLE",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 51,
+          "teamPosition": "BOTTOM",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 89,
+          "teamPosition": "UTILITY",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        }
+      ]
+    }
+  },
+  "KR_2": {
+    "metadata": {
+      "matchId": "x"
+    },
+    "info": {
+      "gameVersion": "16.22.513.1",
+      "queueId": 420,
+      "platformId": "KR",
+      "participants": [
+        {
+          "championId": 86,
+          "teamPosition": "TOP",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 64,
+          "teamPosition": "JUNGLE",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 103,
+          "teamPosition": "MIDDLE",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 222,
+          "teamPosition": "BOTTOM",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 412,
+          "teamPosition": "UTILITY",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 266,
+          "teamPosition": "TOP",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 254,
+          "teamPosition": "JUNGLE",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 61,
+          "teamPosition": "MIDDLE",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 51,
+          "teamPosition": "BOTTOM",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 89,
+          "teamPosition": "UTILITY",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        }
+      ]
+    }
+  },
+  "KR_3": {
+    "metadata": {
+      "matchId": "x"
+    },
+    "info": {
+      "gameVersion": "16.21.500.1",
+      "queueId": 420,
+      "platformId": "KR",
+      "participants": [
+        {
+          "championId": 86,
+          "teamPosition": "TOP",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 64,
+          "teamPosition": "JUNGLE",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 103,
+          "teamPosition": "MIDDLE",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 222,
+          "teamPosition": "BOTTOM",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 412,
+          "teamPosition": "UTILITY",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 266,
+          "teamPosition": "TOP",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 254,
+          "teamPosition": "JUNGLE",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 61,
+          "teamPosition": "MIDDLE",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 51,
+          "teamPosition": "BOTTOM",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 89,
+          "teamPosition": "UTILITY",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        }
+      ]
+    }
+  },
+  "KR_4": {
+    "metadata": {
+      "matchId": "x"
+    },
+    "info": {
+      "gameVersion": "16.22.512.1",
+      "queueId": 440,
+      "platformId": "KR",
+      "participants": [
+        {
+          "championId": 86,
+          "teamPosition": "TOP",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 64,
+          "teamPosition": "JUNGLE",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 103,
+          "teamPosition": "MIDDLE",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 222,
+          "teamPosition": "BOTTOM",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 412,
+          "teamPosition": "UTILITY",
+          "win": true,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 266,
+          "teamPosition": "TOP",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 254,
+          "teamPosition": "JUNGLE",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 61,
+          "teamPosition": "MIDDLE",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 51,
+          "teamPosition": "BOTTOM",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        },
+        {
+          "championId": 89,
+          "teamPosition": "UTILITY",
+          "win": false,
+          "riotIdGameName": "should-not-be-stored"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+[
+  {"puuid": "p-1", "queueType": "RANKED_SOLO_5x5", "tier": "GOLD", "rank": "I", "summonerId": "should-not-be-stored"},
+  {"puuid": "p-2", "queueType": "RANKED_SOLO_5x5", "tier": "GOLD", "rank": "I"}
+]

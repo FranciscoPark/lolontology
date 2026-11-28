@@ -5,6 +5,10 @@ import {pathToFileURL} from 'node:url';
 import {OpggClient} from './opgg.mjs';
 import {DataDragonStore} from './data-dragon-store.mjs';
 import {LcuClient, LcuUnavailable} from './lcu.mjs';
+import {MetaStore} from './meta-store.mjs';
+import {collectOpgg, collectRiot, riotFetcher} from './meta-sources.mjs';
+import {RecordsStore} from './records-store.mjs';
+import {patchOf} from '../src/meta-stats.js';
 
 const TYPES = {
   '.html': 'text/html',
@@ -62,6 +66,8 @@ export function createServer({
   gameData,
   opgg,
   lcu = new LcuClient(),
+  meta = null,
+  records = null,
   startupSync = Promise.resolve(),
   limitOpgg = createRateLimiter(),
 }) {
@@ -79,8 +85,27 @@ export function createServer({
         throw new HttpError(503, 'Data Dragon 데이터가 준비되지 않았습니다. 연결을 확인한 뒤 새로고침하세요.');
       return sendJson(res, 200, gameData.snapshot);
     }
-    if (pathname === '/api/game-data/refresh' && req.method === 'POST')
-      return sendJson(res, 200, await gameData.sync({force: true}));
+    if (pathname === '/api/game-data/refresh' && req.method === 'POST') {
+      const snapshot = await gameData.sync({force: true});
+      meta?.refresh(snapshot);
+      return sendJson(res, 200, snapshot);
+    }
+    if (pathname === '/api/meta-stats' && req.method === 'GET')
+      return sendJson(res, 200, meta ? meta.status() : {status: 'empty', gate: null, data: null});
+    if (pathname === '/api/records' && req.method === 'GET')
+      return sendJson(res, 200, {records: records?.records || []});
+    if (pathname === '/api/records' && req.method === 'DELETE') {
+      await records?.clear();
+      return sendJson(res, 200, {records: []});
+    }
+    if (pathname === '/api/records/export' && req.method === 'GET') {
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="rift-draft-records.json"',
+        'Cache-Control': 'no-store',
+      });
+      return res.end(JSON.stringify({version: 1, records: records?.records || []}, null, 2));
+    }
     if (pathname === '/api/champion-abilities' && req.method === 'GET') {
       const url = new URL(req.url, 'http://localhost'),
         champion = url.searchParams.get('champion') || '',
@@ -92,7 +117,12 @@ export function createServer({
     if (pathname === '/api/lcu/champ-select' && req.method === 'GET') {
       if (!gameData.snapshot) throw new HttpError(503, 'Data Dragon 데이터가 준비되지 않았습니다');
       try {
-        return sendJson(res, 200, await lcu.champSelect(gameData.snapshot.champions));
+        const {gameId, ...result} = await lcu.champSelect(gameData.snapshot.champions);
+        // 개인 기록은 밴픽 연동을 보조할 뿐이다. 기록 오류가 연동 응답을 막지 않게 한다.
+        if (result.status === 'champ-select')
+          records?.observe(gameId, result.session, patchOf(gameData.snapshot.championVersion));
+        else if (records) result.recordsChanged = await records.afterDraft(lcu).catch(() => false);
+        return sendJson(res, 200, result);
       } catch (error) {
         // 클라이언트가 꺼져 있는 것은 정상 상태다. 폴링이 오류로 쌓이지 않게 상태로 돌려준다.
         if (error instanceof LcuUnavailable) return sendJson(res, 200, {status: 'not-running', reason: error.message});
@@ -177,14 +207,50 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = resolve(import.meta.dirname, '..');
   const gameData = new DataDragonStore({file: resolve(root, '.cache', 'riot-data.json')});
   await gameData.load();
+  // 메타 통계·개인 기록 파일 위치. 기본은 .cache이며 QA는 임시 폴더를 쓴다.
+  const localDir = process.env.RIFT_LOCAL_DIR ? resolve(process.env.RIFT_LOCAL_DIR) : resolve(root, '.cache');
+  // RIOT_API_KEY가 있으면 Riot API로 직접 집계하고, 없으면 OP.GG MCP를 쓴다. 키는 출력하지 않는다.
+  const riotKey = process.env.RIOT_API_KEY;
+  const metaOpgg = new OpggClient();
+  const meta = new MetaStore({
+    file: resolve(localDir, 'meta-stats.json'),
+    gate: process.env.META_GATE || 'requested',
+    enabled: process.env.META_AUTO_REFRESH !== '0',
+    collect: riotKey
+      ? options =>
+          collectRiot({
+            ...options,
+            get: riotFetcher({key: riotKey}),
+            playersPerDivision: Number(process.env.RIOT_PLAYERS_PER_DIVISION) || 25,
+            matchesPerPlayer: Number(process.env.RIOT_MATCHES_PER_PLAYER) || 10,
+          })
+      : options => collectOpgg({...options, client: metaOpgg}),
+  });
+  await meta.load();
+  const records = new RecordsStore({file: resolve(localDir, 'personal-records.json')});
+  await records.load();
   const warn = label => error =>
     console.warn(`Data Dragon ${label} 실패: ${error.message}${gameData.snapshot ? ' · 마지막 정상 캐시 유지' : ''}`);
   const startupSync = gameData.sync().catch(error => {
     warn('자동 확인')(error);
     return gameData.snapshot;
   });
-  setInterval(() => gameData.sync().catch(warn('정기 확인')), 6 * 60 * 60 * 1000).unref();
-  const server = createServer({root, gameData, opgg: new OpggClient(), startupSync});
+  // 메타 통계는 Data Dragon 확인 직후 같은 카탈로그 패치로 갱신한다.
+  startupSync.then(snapshot => snapshot && meta.refresh(snapshot));
+  setInterval(
+    () =>
+      gameData
+        .sync()
+        .catch(warn('정기 확인'))
+        .then(() => gameData.snapshot && meta.refresh(gameData.snapshot)),
+    6 * 60 * 60 * 1000,
+  ).unref();
+  if (meta.gate !== (process.env.META_GATE || 'requested'))
+    console.warn(`META_GATE는 requested 또는 strict입니다. requested로 실행합니다.`);
+  console.log(
+    `메타 통계 출처: ${riotKey ? 'Riot API (RIOT_API_KEY)' : 'OP.GG MCP'} · 순위 반영 기준 ${meta.gate}${meta.enabled ? '' : ' · 자동 수집 꺼짐'}`,
+  );
+  const server = createServer({root, gameData, opgg: new OpggClient(), meta, records, startupSync});
   server.on('error', error => {
     console.error(`서버를 시작할 수 없습니다 (${error.code}). 일반 터미널에서 npm start를 실행하세요.`);
     process.exitCode = 1;
