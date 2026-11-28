@@ -16,6 +16,7 @@
     "validate-data": "node scripts/validate-data.mjs",
     "lint": "eslint .",
     "evaluate": "node scripts/evaluate.mjs",
+    "bench": "node scripts/bench.mjs",
     "real-check": "node scripts/real-data-check.mjs"
   },
   "engines": {

@@ -14,7 +14,7 @@ test('fixed and generated scenarios have zero constraint violations on two separ
   assert.ok(report.scenarioCount >= 200);
   assert.deepEqual(
     report.notComputed.map(item => item.metric),
-    ['Recall@K · NDCG', 'OP.GG 메타 기여 ablation', '승률 개선'],
+    ['Recall@K · MRR', '메타 통계 기여 ablation', '승률 개선'],
   );
   assert.match(renderReport(report), /\| 16\.22\.1 \| 0건 \|/);
 });

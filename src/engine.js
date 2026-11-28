@@ -1,6 +1,7 @@
 import {PROFILES, ROLES, ROLE_NAMES, RULE_VERSION, EFFECTS, profileFor} from './ontology.js';
 import {BUILD_TEMPLATES, DEFENSIVE_BOOTS, SUPPORT_START, buildFamily, isPurchasable} from './templates.js';
 import {createOntology, counterItemCandidates} from './graph.js';
+import {metaContribution, patchOf, recordContribution} from './meta-stats.js';
 export function emptyState() {
   return {
     role: 'MID',
@@ -104,6 +105,8 @@ export const RULE_GROUPS = {
     'sustained',
   ],
   matchup: ['lane-matchup'],
+  meta: ['meta'],
+  record: ['record'],
 };
 
 // 맞라인 상성 성향. 2026-11-15 실제 데이터 점검에서 OP.GG 유리·불리 상대 357쌍의 방향을 67% 맞힌 규칙이다
@@ -125,13 +128,15 @@ export function laneMatchup(mine, theirs) {
   const total = factors.reduce((sum, factor) => sum + factor.diff, 0);
   return total ? {score: Math.max(-2, Math.min(2, total)), factors} : null;
 }
-export function recommendPicks(state, catalog, {exclude = []} = {}) {
+// meta: /api/meta-stats 응답, records: recordStats() 결과. 둘 다 없으면 조합·개인 입력만으로 동작한다.
+export function recommendPicks(state, catalog, {exclude = [], meta = null, records = null} = {}) {
   const excluded = new Set(exclude.flatMap(group => RULE_GROUPS[group] || []));
   const own = ROLES.indexOf(state.role),
     other = state.allies.filter((_, i) => i !== own),
     ally = composition(state.allies.map((id, i) => (i === own ? null : id))),
     enemy = composition(state.enemies);
   const unavailable = new Set([...other, ...state.enemies, ...state.bans]);
+  const currentPatch = patchOf(catalog.championVersion || catalog.version);
   return catalog.champions
     .filter(c => {
       if (unavailable.has(c.id) || (state.poolOnly && !state.pool.includes(c.id))) return false;
@@ -204,6 +209,10 @@ export function recommendPicks(state, catalog, {exclude = []} = {}) {
           matchup.score * 4,
         );
       }
+      const record = recordContribution(records, c.id, state.role);
+      if (record) add('record', record.text, record.points);
+      const metaStat = metaContribution(meta, c.id, state.role, currentPatch);
+      if (metaStat?.usable) add('meta', metaStat.text, metaStat.points);
       if (!annotated)
         cautions.push(
           userRole
@@ -221,6 +230,8 @@ export function recommendPicks(state, catalog, {exclude = []} = {}) {
         score: kept.reduce((s, r) => s + r.points, 0),
         dataStatus: annotated ? 'annotated' : 'insufficient',
         reasons: kept,
+        // 범위·표본 때문에 순위에서 뺀 메타 통계. 0점으로 채우지 않고 사유만 보여준다.
+        metaExcluded: metaStat && !metaStat.usable && !excluded.has('meta') ? metaStat.text : null,
         cautions,
         ruleVersion: RULE_VERSION,
       };

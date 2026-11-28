@@ -17,7 +17,7 @@ function describe(session) {
   return `밴픽 연동 중 · ${turn}${hover}${estimated}`;
 }
 
-async function poll(onChange) {
+async function poll(onChange, onRecords) {
   if (sync.busy) return;
   sync.busy = true;
   try {
@@ -25,7 +25,10 @@ async function poll(onChange) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw Error(data.error || `HTTP ${response.status}`);
     if (data.status === 'not-running') return status(`클라이언트 대기 · ${data.reason}`);
-    if (data.status === 'idle') return status('클라이언트 연결됨 · 밴픽 화면을 기다리는 중');
+    if (data.status === 'idle') {
+      if (data.recordsChanged) onRecords();
+      return status('클라이언트 연결됨 · 밴픽 화면을 기다리는 중');
+    }
     status(describe(data.session));
     const signature = clientSignature(data.session);
     // 세션이 바뀔 때만 덮어쓴다. 그 사이 손으로 고친 내용은 다음 변화 전까지 유지된다.
@@ -50,7 +53,7 @@ function stop() {
   status('');
 }
 
-export function bindClientSync(onChange) {
+export function bindClientSync(onChange, onRecords = () => {}) {
   const button = $('#client-sync');
   if (isStaticDemo() || location.protocol === 'file:') {
     button.hidden = true;
@@ -62,7 +65,7 @@ export function bindClientSync(onChange) {
     button.textContent = '연동 끄기';
     status('롤 클라이언트를 찾는 중…');
     toast('롤 클라이언트 밴픽을 읽어 자동으로 채웁니다. 픽·밴을 대신 하지는 않습니다.');
-    poll(onChange);
-    sync.timer = setInterval(() => poll(onChange), POLL_MS);
+    poll(onChange, onRecords);
+    sync.timer = setInterval(() => poll(onChange, onRecords), POLL_MS);
   };
 }

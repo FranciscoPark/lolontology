@@ -198,3 +198,42 @@ test('client champ select endpoint returns a status instead of an error when the
     server.close();
   }
 });
+
+test('meta stats and personal records endpoints stay local and keep the game id on the server', async () => {
+  const gameData = {snapshot: {mode: 'official', champions: [], championVersion: '16.22.1'}, sync: async () => ({})};
+  const observed = [];
+  const records = {
+    records: [{gameId: 1, champion: 'Ahri', role: 'MID', win: true}],
+    observe: (...args) => observed.push(args),
+    afterDraft: async () => true,
+    clear: async () => (records.records = []),
+  };
+  let state = 'champ-select';
+  const lcu = {
+    champSelect: async () =>
+      state === 'champ-select' ? {status: 'champ-select', session: {role: 'MID'}, gameId: 77} : {status: 'idle'},
+  };
+  const meta = {status: () => ({status: 'ready', gate: 'requested', data: {source: 'OP.GG MCP', entries: []}})};
+  const server = createServer({root, gameData, opgg: {}, lcu, meta, records, limitOpgg: () => {}});
+  await new Promise(done => server.listen(0, '127.0.0.1', done));
+  const port = server.address().port;
+  try {
+    assert.equal(JSON.parse((await request(port, '/api/meta-stats')).text).gate, 'requested');
+    const select = JSON.parse((await request(port, '/api/lcu/champ-select')).text);
+    assert.deepEqual(select, {status: 'champ-select', session: {role: 'MID'}});
+    assert.deepEqual(observed[0], [77, {role: 'MID'}, '16.22']);
+    state = 'idle';
+    assert.deepEqual(JSON.parse((await request(port, '/api/lcu/champ-select')).text), {
+      status: 'idle',
+      recordsChanged: true,
+    });
+    const exported = await request(port, '/api/records/export');
+    assert.match(exported.headers['content-disposition'], /attachment/);
+    assert.equal(JSON.parse(exported.text).records.length, 1);
+    assert.equal((await request(port, '/api/records', {method: 'DELETE', host: 'evil.example'})).status, 403);
+    assert.equal(JSON.parse((await request(port, '/api/records', {method: 'DELETE'})).text).records.length, 0);
+    assert.deepEqual(JSON.parse((await request(port, '/api/records')).text), {records: []});
+  } finally {
+    server.close();
+  }
+});

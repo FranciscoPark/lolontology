@@ -5,6 +5,7 @@ import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node
 import https from 'node:https';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
+import {PROFILES} from '../src/ontology.js';
 
 const root = resolve(import.meta.dirname, '..');
 if (typeof WebSocket === 'undefined') {
@@ -63,8 +64,49 @@ if (certified) {
   writeFileSync(join(lcuDir, 'lockfile'), `LeagueClient:1:${fakeLcu.address().port}:qa-token:https`);
 }
 
+// 메타 통계·개인 기록은 임시 폴더의 fixture로 검사한다. 현재 패치는 KR realm에서 읽고, 못 읽으면 해당 흐름만 SKIP.
+let metaPatch = null;
+try {
+  metaPatch = /^(\d+\.\d+)/.exec(
+    (
+      await (
+        await fetch('https://ddragon.leagueoflegends.com/realms/kr.json', {signal: AbortSignal.timeout(10000)})
+      ).json()
+    ).n.champion,
+  )[1];
+} catch {}
+const midChampions = Object.values(PROFILES).filter(profile => profile.roles.includes('MID'));
+writeFileSync(
+  join(lcuDir, 'meta-stats.json'),
+  JSON.stringify({
+    source: 'OP.GG MCP',
+    championPatch: metaPatch,
+    fetchedAt: new Date().toISOString(),
+    requestedScope: {region: 'not-requestable', queue: 'RANKED_SOLO_5x5', tier: 'GOLD', patch: 'not-requestable'},
+    returnedScope: {region: 'unknown', queue: 'unknown', tier: 'unknown'},
+    entries: midChampions.map((profile, index) => ({
+      championId: profile.id,
+      role: 'MID',
+      play: 40000,
+      winRate: 0.53,
+      patch: index === 0 ? '0.1' : metaPatch,
+    })),
+    failures: 0,
+  }),
+);
+writeFileSync(
+  join(lcuDir, 'personal-records.json'),
+  readFileSync(join(root, 'tests', 'fixtures', 'records', 'records.json')),
+);
 const server = spawn(process.execPath, [join(root, 'scripts', 'serve.mjs')], {
-  env: {...process.env, PORT: String(port), LOL_LOCKFILE: join(lcuDir, 'lockfile')},
+  // 메타 통계 자동 수집(OP.GG 수백 회 호출)은 QA에서 끈다. 표시는 브라우저 상태를 주입해 검사한다.
+  env: {
+    ...process.env,
+    PORT: String(port),
+    LOL_LOCKFILE: join(lcuDir, 'lockfile'),
+    META_AUTO_REFRESH: '0',
+    RIFT_LOCAL_DIR: lcuDir,
+  },
 });
 let serverLog = '';
 server.stdout.on('data', chunk => (serverLog += chunk));
@@ -511,6 +553,22 @@ try {
       notes.join(' | '),
     );
     return `후보 3명 · ${notes[0].slice(0, 60)}…`;
+  });
+  await check('메타 통계·개인 기록 근거 분리 표시와 기록 삭제', async () => {
+    if (!metaPatch) throw new SkipError('KR realm 패치를 읽지 못함');
+    await load(base + '#banpick');
+    await waitFor(`document.querySelector('#data-status').textContent.includes('공식')`, 30000);
+    await click('#role-tabs [data-role="MID"]');
+    await waitFor(`document.querySelector('#meta-summary').textContent.includes('OP.GG')`);
+    const note = await evaluate(`document.querySelector('#recommendations .stats-note')?.textContent || ''`);
+    assert(note.includes('요청 기준(응답에서 지역·큐·티어 미확인)'), `요청 기준 표시 없음: ${note}`);
+    const records = await text('#records-summary');
+    assert(records.includes('4판'), records);
+    const exported = await evaluate(`fetch('/api/records/export').then(r => r.json()).then(d => d.records.length)`);
+    assert(exported === 4, `내보내기 ${exported}건`);
+    await click('#clear-records');
+    await waitFor(`document.querySelector('#records-summary').textContent.includes('0판')`);
+    return `${note.slice(0, 70)}… · 기록 4판 내보내기·삭제`;
   });
   await check('앱 런타임 오류 없음', async () => {
     assert(appErrors.length === 0, appErrors.join(' | '));

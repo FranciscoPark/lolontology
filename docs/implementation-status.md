@@ -14,9 +14,17 @@
 - 패시브/QWER 스킬은 champion version으로 구분해 백엔드에 챔피언별 지연 저장한다. 캐시 miss일 때만 상세 JSON을 요청하며 champion version 변경 시 스킬 캐시를 폐기한다.
 - 추가 npm 의존성이나 DB는 없다. 오프라인에서는 브라우저의 마지막 정상 snapshot 또는 명시적인 예제 catalog를 사용한다.
 - OP.GG 조회 기능은 기존 로컬 proxy를 유지한다. champion analysis item build는 patch scope를 모르는 별도 통계 영역에 표시하고, 픽 점수에는 반영하지 않는다.
+- 웹 데모: `npm run build:pages`가 서버 없이 동작하는 `site/`를 만들고 `.github/workflows/pages.yml`이 GitHub Pages에 배포한다. 서버 전용 기능(OP.GG, 클라이언트 연동)은 숨긴다.
+- 롤 클라이언트 밴픽 세션 읽기(`scripts/lcu.mjs`, `src/client-sync.js`): 로컬 서버가 `GET /lol-champ-select/v1/session`만 호출하고 챔피언 ID·포지션·밴·내 역할만 브라우저로 넘긴다. 상대 포지션은 추정으로 표시한다.
+- OP.GG 상성 참고(`src/opgg-counters.js`): 상위 후보 3명의 전체 승률과 강한·약한 상대 상위 3명을 카드에 붙이고 점수에는 넣지 않는다.
+- 포지션별 의미 주석(`src/role-overrides.js`)과 역할별 주력 챔피언 등록(`src/role-mains.js`).
+- 메타 통계(Plans 3.1): KR·솔랭·골드·최신 패치 고정. Data Dragon 확인 뒤 OP.GG MCP(기본) 또는 Riot API(`RIOT_API_KEY`)로 모아 `.cache/meta-stats.json`에 저장하고, `META_GATE`(기본 `requested`) 기준을 통과한 것만 ±6점 근거로 쓴다.
+- 개인 기록(Plans 7.7): 클라이언트 연동 중 내 픽·포지션·밴·승패를 `.cache/personal-records.json`에 쌓아 별도 근거로 쓰고, `npm run evaluate -- --records`로 Recall@K·MRR을 낸다.
 
 ## 검증 상태
 
+- 2026-11-28 최종 (패치 16.23.1): `npm run check`, `npm test` (140 tests), `npm run smoke`, `npm run qa`(21개 흐름), `npm run validate-data`(템플릿 아이템 56개·프로필 173명), `npm run evaluate`, `npm run bench` 통과. 아래 2026-11-08 이전 항목은 당시 기록이다.
+- 2026-11-28: `npm run bench`가 평가 시나리오 212개로 픽 추천과 아이템 초안 계산 시간을 잰다. Apple M4 로컬에서 두 패치 모두 그래프 생성 약 3–4ms, 픽 추천 p95 약 0.1ms, 아이템 초안 p95 0.02ms 이하였다. `docs/system-contract.md`의 랭킹 p95 300ms 목표 안이다. 화면 렌더링 시간은 포함하지 않는다.
 - 2026-11-08 최종: `npm run check`(전체 JS 문법 + ESLint + Prettier), `npm test` (104 tests), `npm run build`, `npm run smoke`, `npm run qa`(17개 흐름), `npm run validate-data`, `npm run evaluate` 통과.
 - 2026-11-08: 이전 `dist/index.html`은 `build.mjs`가 `graph.js`·`opgg-build.js`를 번들하지 않아 시작 직후 `createOntology is not defined`로 중단됐다. 번들러가 import 그래프를 따르도록 고쳤고 번들 계약 테스트와 headless Chrome smoke를 추가했다.
 - 2026-11-08: 일반 터미널에서 `npm start`가 기동했고 KR realm 16.22.1 동기화(173 champions, 863 items), `/api/game-data`, `/api/champion-abilities`, `/api/opgg/tools` 응답을 확인했다. 아래 `listen EPERM` 기록은 2026-10-08 작업 환경의 제약이며 현재는 해소됐다.
@@ -39,13 +47,38 @@
 - 화면의 OP.GG 조회 form은 live schema로부터 enum/필수 필드와 `desired_output_fields` 선택지를 만든다. 공개 읽기 조회로 Ahri/ranked/mid 표본의 승률·픽률·밴률과 아이템 빌드 항목의 `ids`, `play`, `win`, `pick_rate`를 확인했다. 통계 빌드는 아이템 페이지에 별도 표시하며 픽 점수에는 반영하지 않는다. 응답은 지역·패치를 명시하지 않으므로 그 통계 범위는 미확인으로 남긴다.
 - (2026-10-08 기록, 2026-11-08 해소) 실제 브라우저 렌더링 및 로컬 서버 smoke test: 당시 작업 환경에서 `npm start`가 `listen EPERM`으로 거부되고 Data Dragon 요청도 `fetch failed`여서 미검증. 일반 사용자 터미널에서 서버 재시작 후 확인이 필요하다.
 - 2026-10-08 공개 read-only OP.GG MCP 호출에서 champion analysis item 경로와 class-style `Data/CoreItems` 응답을 확인했다. UI는 item field paths를 요청하고 ID, pick rate, play, win을 읽어 현재 Data Dragon 아이템 ID와 상점/맵 조건으로 검증한 뒤 별도 표시한다. API 응답이 일반 JSON이 아니라 class-style text라서 adapter는 관측된 문법만 parse하며 `eval`하지 않는다. parser fixture tests cover core, boots, starter, 4/5/6th and last item groups, and omission of invalid IDs.
-- OP.GG MCP tool discovery와 통계 tool call은 공개 브라우저 경로에서 성공했다. 2026-11-08 로컬 proxy의 `tools/list`와 Data Dragon backend HTTP 경로도 확인했다. 로컬 proxy를 통한 `tools/call` 화면 흐름은 아직 사람이 확인하지 않았다.
+- OP.GG MCP tool discovery와 통계 tool call은 공개 브라우저 경로에서 성공했다. 2026-11-08 로컬 proxy의 `tools/list`와 Data Dragon backend HTTP 경로도 확인했다. 로컬 proxy를 통한 `tools/call` 화면 흐름은 `npm run qa`가 실제 OP.GG 조회로 검사한다.
 - 전략적 추천 품질, 최신 패치 템플릿 적합성: 미검증.
 
 ## 현재 주장할 수 있는 결과
 
 현재 카탈로그 규모에서는 일반 JavaScript 객체 그래프로 화면의 검색과 직접 관계 조회, 아이템 template 경로를 처리한다. 데이터베이스는 필요하지 않다. 다중 사용자 공유 상태, 영속 match history, 데이터/응답 규모의 한계가 확인되면 그래프 DB를 다시 평가한다.
 
-## 다음 필수 작업
+## 2026-11-28 마무리
 
-OP.GG 응답을 `MetaEstimate`로 정규화하고 `trends.version` 등 반환 범위 근거를 연결한다(Plans 1.1). 의미 주석은 16.22.1 카탈로그 173명 전원에 있다. 44명은 prototype, 129명은 사람 검토 전 초안(`src/champion-drafts.js`, `editorial-draft-v1`)이다(Plans 2.2, 사람 검토 대기). 파이프라인 계약은 [data-pipeline-contract.md](data-pipeline-contract.md)에 기록했다.
+오너가 정한 완성 기준(개인용 로컬 도구, GitHub 사이드 프로젝트로 보여 줄 수 있는 상태)에 맞춰 정리했다.
+
+### 한 것
+
+- 문서를 실제와 맞췄다. Plans: 완성 기준과 메타 통계·개인 기록 결정, 6.7·3.1·2.5 완료, 7.5(역할별 주력 챔피언)·7.6·7.7 추가, 현재 상태·테스트 수 갱신, 5.1 범위 밖. spec: LCU 밴픽 세션 읽기(Client Integration), Meta Statistics, Personal Records를 정식 범위로 두고 Non-Goals를 게임 진행 중 상태로 좁힘. README: 낡은 원격 저장소·Pages 설정 문구 정리, 상단에 소개·스크린샷·실행 방법·환경 변수·구조 요약.
+- 메타 통계 출처 조사와 3.1 구현: OP.GG(키 불필요, 요청 기준)를 기본으로, `RIOT_API_KEY`가 있을 때만 Riot API 집계. 패치 불일치·표본 부족은 순위에서 빼고 사유 표시. OP.GG 수집은 5초 간격.
+- 개인 기록: 롤 클라이언트 밴픽에서 내 픽·포지션·밴·승패를 로컬 파일에 쌓고, 추천 근거·카드 표시·내보내기·삭제를 붙였다.
+- 3.2 평가 경로: 개인 기록을 정답으로 Recall@K·MRR을 내는 `evaluateRecords`와 fixture 테스트.
+- 랭킹 지연 측정: `docs/system-contract.md`의 "아직 벤치마크 없음"을 `npm run bench`로 해소했다(위 검증 상태).
+- 온톨로지 카드가 피해 유형·빌드 계열을 내부 키(`physical`, `supporttank`)로 보이던 것을 한국어 이름으로 바꿨다.
+- 이 문서의 낡은 항목(로컬 proxy `tools/call` 미확인, 끝난 "다음 필수 작업")과 사용 가이드의 저장소·데모 주소를 고쳤다.
+- 스크린샷 `docs/images/banpick.png`, `items.png`, `ontology.png`를 로컬 서버(패치 16.23.1, 예시 조합)에서 찍었다.
+
+### 하지 않은 것과 이유
+
+| 항목 | 이유 |
+|---|---|
+| 챔피언 주석 초안 검토 (Plans 2.2·7.4) | 사람 검토 항목이다. 상태를 바꾸지 않았다. |
+| Riot API 실제 호출 검증 | 키가 없다. 키를 요구하지 않는다는 지시에 따라 league·match 응답 fixture로만 검증했다. |
+| OP.GG 메타 통계 전체 수집 1회 실행 | 약 220회 호출·20분이 걸리고, 이 PC 자원이 부족해 다른 작업과 겹치지 않게 하라는 지시가 있었다. 수집·저장·반영은 fake client 테스트와 QA fixture로 확인했다. 첫 `npm start`에서 자동으로 모인다. |
+| 3.2 실제 Recall@K 수치 | 개인 기록이 아직 없다. 기록이 쌓이면 `npm run evaluate -- --records`로 낸다. |
+| 메타 기여 ablation | 평가 시나리오에 시점별 메타 통계 스냅샷이 없다. |
+| 스크린샷의 메타 통계 표시 | 실제 수집본이 없는 상태에서 가짜 통계를 화면에 넣어 찍지 않았다. |
+| Riot 제품 등록·공개 서비스 (Plans 5.1) | 개인용 도구라 범위 밖이다. |
+| 1% 픽률 포지션 추가, 혼합 피해 5건 재분류 (real-data-report) | 주석 판단이라 사람 검토 항목과 같이 다룬다. |
+| 템플릿 문자열의 긴 줄 분해 (6.4 잔여) | 동작 변화가 없는 정리이고 Prettier·ESLint 기준은 통과한다. |

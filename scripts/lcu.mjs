@@ -146,6 +146,9 @@ export function normalizeChampSelect(session, champions) {
     : (session.bans?.theirTeamBans || []).map(idOf).filter(Boolean);
   const pad = (list, n) => [...list.slice(0, n), ...Array(Math.max(0, n - list.length)).fill(null)];
   const myAction = actions.find(action => action.actorCellId === session.localPlayerCellId && action.isInProgress);
+  const myPick = actions.find(
+    action => action.actorCellId === session.localPlayerCellId && action.type === 'pick' && action.completed,
+  );
   return {
     role,
     allies: placeByProfile(unplacedAllies, allies),
@@ -155,6 +158,7 @@ export function normalizeChampSelect(session, champions) {
     myTurn: myAction ? myAction.type : null,
     phase: session.timer?.phase || null,
     hover: idOf(me?.championPickIntent),
+    myPick: idOf(myPick?.championId),
   };
 }
 
@@ -164,14 +168,14 @@ export class LcuClient {
     this.get = get;
     this.credentials = null;
   }
-  async champSelect(champions) {
+  // 읽기 전용 GET. 클라이언트를 재시작하면 포트·토큰이 바뀌므로 연결 실패나 401이면 한 번 다시 찾는다.
+  async read(path) {
     for (let attempt = 0; attempt < 2; attempt++) {
       this.credentials ||= await this.find();
       let response;
       try {
-        response = await this.get(this.credentials, '/lol-champ-select/v1/session');
+        response = await this.get(this.credentials, path);
       } catch (error) {
-        // 클라이언트를 재시작하면 포트·토큰이 바뀐다. 한 번 다시 찾는다.
         this.credentials = null;
         if (attempt) throw error;
         continue;
@@ -180,10 +184,35 @@ export class LcuClient {
         this.credentials = null;
         continue;
       }
-      if (response.status === 404) return {status: 'idle'};
-      if (response.status !== 200) throw new LcuUnavailable(`롤 클라이언트 HTTP ${response.status}`);
-      return {status: 'champ-select', session: normalizeChampSelect(JSON.parse(response.body), champions)};
+      return response;
     }
     throw new LcuUnavailable('롤 클라이언트 인증에 실패했습니다');
+  }
+  // gameId는 개인 기록의 중복 방지용으로 서버에만 쓰고 브라우저로 보내지 않는다.
+  async champSelect(champions) {
+    const response = await this.read('/lol-champ-select/v1/session');
+    if (response.status === 404) return {status: 'idle'};
+    if (response.status !== 200) throw new LcuUnavailable(`롤 클라이언트 HTTP ${response.status}`);
+    const raw = JSON.parse(response.body);
+    return {
+      status: 'champ-select',
+      session: normalizeChampSelect(raw, champions),
+      gameId: Number.isInteger(raw.gameId) && raw.gameId > 0 ? raw.gameId : null,
+    };
+  }
+  // 'ChampSelect', 'InProgress', 'EndOfGame' 같은 게임 진행 단계. 알 수 없으면 null.
+  async gameflowPhase() {
+    const response = await this.read('/lol-gameflow/v1/gameflow-phase');
+    if (response.status !== 200) return null;
+    const phase = JSON.parse(response.body);
+    return typeof phase === 'string' ? phase : null;
+  }
+  // 경기 후 결과 화면의 내 팀 승패. 결과 화면이 없으면 null.
+  async endOfGame() {
+    const response = await this.read('/lol-end-of-game/v1/eog-stats-block');
+    if (response.status !== 200) return null;
+    const block = JSON.parse(response.body);
+    const win = (block.teams || []).find(team => team.isPlayerTeam)?.isWinningTeam;
+    return Number.isInteger(block.gameId) && typeof win === 'boolean' ? {gameId: block.gameId, win} : null;
   }
 }

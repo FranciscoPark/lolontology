@@ -9,6 +9,7 @@ import {PROFILES, ROLES} from '../src/ontology.js';
 import {assign, buildDraft, emptyState, normalizeState, recommendPicks} from '../src/engine.js';
 import {isPurchasable} from '../src/templates.js';
 import {createOntology} from '../src/graph.js';
+import {recordStats} from '../src/meta-stats.js';
 
 const root = resolve(import.meta.dirname, '..');
 const readJson = path => JSON.parse(readFileSync(resolve(root, path), 'utf8'));
@@ -165,14 +166,92 @@ export function evaluate({patches = EVAL_PATCHES, scenarios} = {}) {
     });
   }
   report.notComputed = [
-    {metric: 'Recall@K · NDCG', reason: '관측된 실제 픽·구매 선택 레이블이 없다.'},
     {
-      metric: 'OP.GG 메타 기여 ablation',
-      reason: 'OP.GG 응답이 지역·패치 범위를 밝히지 않아 메타 통계를 추천에 반영하지 않는다(Plans 3.1).',
+      metric: 'Recall@K · MRR',
+      reason:
+        '고정·생성 시나리오에는 실제 픽이 없다. 개인 기록이 쌓이면 `npm run evaluate -- --records <파일>`로 산출한다.',
+    },
+    {
+      metric: '메타 통계 기여 ablation',
+      reason: '평가 fixture에 시점별 메타 통계 스냅샷이 없다. 메타 통계는 실행 중 최신 패치 수집본으로만 반영된다.',
     },
     {metric: '승률 개선', reason: '독립 표본과 인과 설계가 없다. 제품 문구로 주장하지 않는다.'},
   ];
   return report;
+}
+
+// 개인 기록을 정답으로 쓰는 평가(Plans 3.2). 내 픽 차례가 처음 왔을 때의 보드로 추천을 다시 계산해
+// 실제로 고른 챔피언이 상위 K 안에 있었는지 본다. 개인 기록 기여는 그 경기보다 앞선 기록만 써서 정답이 새지 않게 한다.
+// 메타 통계는 당시 수집본을 보존하지 않으므로 넣지 않는다. settings는 내보낸 앱 상태(챔피언 풀·개인 설정)로 선택이다.
+export const RECORD_KS = [1, 3, 5];
+export const RECORD_VARIANTS = {
+  '전체 근거': [],
+  '개인 기록 제외': ['record'],
+  역할만: ['personal', 'composition', 'matchup', 'record'],
+};
+export function evaluateRecords(records, catalog, settings = {}) {
+  const ordered = [...records].sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const known = new Set(catalog.champions.map(champion => champion.id));
+  const result = {total: records.length, evaluated: 0, skipped: {}, variants: {}};
+  const skip = reason => (result.skipped[reason] = (result.skipped[reason] || 0) + 1);
+  for (const name of Object.keys(RECORD_VARIANTS))
+    result.variants[name] = {hits: Object.fromEntries(RECORD_KS.map(k => [k, 0])), reciprocal: 0, missing: 0};
+  ordered.forEach((record, index) => {
+    if (!record.before) return skip('내 픽 차례 보드 없음');
+    if (!known.has(record.champion)) return skip('현재 카탈로그에 없는 챔피언');
+    if (!ROLES.includes(record.role)) return skip('포지션 없음');
+    const state = normalizeState(
+      {
+        ...emptyState(),
+        pool: settings.pool || [],
+        personal: settings.personal || {},
+        role: record.role,
+        ...record.before,
+      },
+      catalog,
+    );
+    const history = recordStats(ordered.slice(0, index));
+    result.evaluated++;
+    for (const [name, exclude] of Object.entries(RECORD_VARIANTS)) {
+      const rank =
+        recommendPicks(state, catalog, {exclude, records: history}).findIndex(pick => pick.id === record.champion) + 1;
+      const variant = result.variants[name];
+      if (!rank) {
+        variant.missing++;
+        continue;
+      }
+      variant.reciprocal += 1 / rank;
+      for (const k of RECORD_KS) if (rank <= k) variant.hits[k]++;
+    }
+  });
+  return result;
+}
+
+export function renderRecordsReport(result) {
+  const lines = [
+    '# 개인 기록 추천 평가',
+    '',
+    `기록 ${result.total}판 중 ${result.evaluated}판 평가. 건너뜀: ${
+      Object.entries(result.skipped)
+        .map(([reason, n]) => `${reason} ${n}`)
+        .join(', ') || '없음'
+    }.`,
+    '',
+    `| 구성 | ${RECORD_KS.map(k => `Recall@${k}`).join(' | ')} | MRR | 후보 밖 |`,
+    `|---|${RECORD_KS.map(() => '---|').join('')}---|---|`,
+  ];
+  for (const [name, v] of Object.entries(result.variants)) {
+    const of = n => (result.evaluated ? pct(n / result.evaluated) : '-');
+    lines.push(
+      `| ${name} | ${RECORD_KS.map(k => of(v.hits[k])).join(' | ')} | ${result.evaluated ? (v.reciprocal / result.evaluated).toFixed(3) : '-'} | ${v.missing} |`,
+    );
+  }
+  lines.push(
+    '',
+    '개인 표본이며 승률 개선을 뜻하지 않는다. 당시 챔피언 풀·개인 설정을 보존하지 않으면 현재 설정으로 다시 계산한다.',
+    '',
+  );
+  return lines.join('\n');
 }
 
 const pct = value => `${(value * 100).toFixed(1)}%`;
@@ -217,7 +296,18 @@ export function renderReport(report) {
   return lines.join('\n');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href && process.argv.includes('--records')) {
+  // npm run evaluate -- --records .cache/personal-records.json [--settings 내보낸-상태.json] [--patch 16.22.1]
+  const arg = name => process.argv[process.argv.indexOf(name) + 1];
+  const records = JSON.parse(readFileSync(resolve(arg('--records')), 'utf8')).records || [];
+  const settings = process.argv.includes('--settings')
+    ? JSON.parse(readFileSync(resolve(arg('--settings')), 'utf8'))
+    : {};
+  const catalog = process.argv.includes('--patch')
+    ? loadCatalog(arg('--patch'))
+    : JSON.parse(readFileSync(resolve(root, '.cache', 'riot-data.json'), 'utf8'));
+  console.log(renderRecordsReport(evaluateRecords(records, catalog, settings)));
+} else if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const report = evaluate();
   const markdown = renderReport(report);
   if (process.argv.includes('--write')) writeFileSync(resolve(root, 'docs', 'evaluation-report.md'), markdown);

@@ -31,7 +31,14 @@ export const app = {
   counterNotes: {},
   graphRoot: null,
   graphRenderSeq: 0,
+  // /api/meta-stats 응답과 개인 기록(로컬 서버 모드에서만).
+  meta: null,
+  records: [],
+  recordStats: {},
 };
+
+// 추천에 넣을 메타 통계·개인 기록. recommendPicks의 세 번째 인자로 쓴다.
+export const statsOptions = () => ({meta: app.meta, records: app.recordStats});
 
 function readStoredCatalog() {
   try {
