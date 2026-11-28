@@ -8,16 +8,23 @@
 
 - Rift Draft는 **개인용 로컬 도구**다. GitHub에서 사이드 프로젝트로 보여 줄 수 있게 정리돼 있으면 완성으로 본다.
 - Riot 제품 등록과 공개 서비스 운영(5.1)은 개인용 도구라 범위 밖이다. GitHub Pages 웹 데모는 API 키 없이 공개 정적 데이터만 쓰는 비상업 시연으로 유지한다.
-- 메타 통계의 추천 점수 반영(3.1)과 추천 평가(3.2)의 방식, 챔피언 주석 초안(2.2·7.4)의 검토는 오너가 정한다. 그 전까지 손대지 않는다.
+- 챔피언 주석 초안(2.2·7.4)의 검토는 오너가 정한다. 그 전까지 "검토 완료"로 바꾸지 않는다.
+
+## 메타 통계·개인 기록 결정 (2026-11-28 오너 결정)
+
+- 메타 통계 범위: 지역 KR, 큐 솔로 랭크, 티어 골드, 패치는 항상 Data Dragon 최신 패치. Data Dragon 동기화와 같은 시점에 갱신한다.
+- 출처 조사(2026-11-28): OP.GG MCP는 키가 필요 없고 `tier`·`game_mode`를 받지만 지역·패치 파라미터가 없고 응답이 지역·큐·티어를 밝히지 않는다(패치는 `trends.*.version`). Riot API(league-v4 → match-v5)는 지역·큐·패치를 응답으로 확인할 수 있지만 키가 필요하다(개발 키 24시간 만료·1초 20회·2분 100회, 개인 키는 제품 등록 필요). 그 밖의 통계 사이트는 공개 API가 없고 약관상 자동 수집 금지라 제외했다.
+- 순위 반영: OP.GG 통계를 요청 기준(KR·솔랭·골드·최신 패치)으로 믿고 순위에 넣는다(`META_GATE=requested`가 기본, `strict`로 전환 가능). 카드에 "요청 기준(응답에서 지역·큐·티어 미확인)"을 표시한다. 패치가 Data Dragon과 어긋나면 제외한다. `RIOT_API_KEY`가 있으면 Riot 집계를 우선 쓴다. 앱은 키를 요구하지 않는다.
+- 개인 기록: 롤 클라이언트 밴픽에서 내 밴·픽·포지션·승패를 로컬 파일에만 쌓아 메타 통계와 분리된 근거로 추천에 넣는다. 외부 전송 금지, 내보내기·삭제 제공. 쌓인 기록은 3.2 평가의 정답 데이터로 쓴다.
 
 ## 현재 상태 (2026-11-28 갱신)
 
-- **완료:** 세 페이지 UI, JavaScript 온톨로지(효과·상쇄 관계 포함), 온톨로지 경로 기반 상황별 대안 아이템, 미주석 풀 챔피언 `데이터 부족` 후보와 풀 챔피언 플레이 역할 지정, Data Dragon 백엔드 동기화, OP.GG 실응답 fixture·`MetaEstimate` 정규화·요청/응답 범위 표, 템플릿↔통계 빌드 비교, 로컬 데이터 안내·삭제, 테스트 가능한 서버와 프록시 가드레일, 화면 모듈 분리, ESLint·Prettier·CI, 두 패치 평가, 웹 데모(GitHub Pages), 롤 클라이언트 밴픽 세션 읽기, OP.GG 상성 참고, 포지션별 주석, 역할별 주력 챔피언 등록, 랭킹 지연 측정.
-- **실행 증거 (2026-11-28, 패치 16.23.1):** `npm run check`, `npm test` 123개, `npm run smoke`, `npm run qa` 20개 흐름(실제 OP.GG 조회·가짜 롤 클라이언트 포함), `npm run validate-data`(템플릿 아이템 56개·프로필 173명), `npm run evaluate`(두 패치 212개 시나리오 제약 위반 0건), `npm run bench`(픽 추천 p95 1ms 미만)가 통과한다. GitHub Actions CI가 PR·push마다 check·test·evaluate·build·smoke를 실행한다.
-- **오너 결정 대기:**
-  - 3.1·2.5: 메타 통계를 추천 점수에 넣는 방식. OP.GG 응답이 지역·패치 반환 범위를 밝히지 않아 현재 gate는 닫혀 있다.
-  - 3.2: 추천 평가 방식. 실제 선택 레이블이 없어 Recall@K·NDCG를 산출하지 않는다.
+- **완료:** 메타 통계 추천 반영(3.1, OP.GG 요청 기준·Riot API 선택), 개인 기록(7.7), 개인 기록 평가 경로(3.2), 세 페이지 UI, JavaScript 온톨로지(효과·상쇄 관계 포함), 온톨로지 경로 기반 상황별 대안 아이템, 미주석 풀 챔피언 `데이터 부족` 후보와 풀 챔피언 플레이 역할 지정, Data Dragon 백엔드 동기화, OP.GG 실응답 fixture·`MetaEstimate` 정규화·요청/응답 범위 표, 템플릿↔통계 빌드 비교, 로컬 데이터 안내·삭제, 테스트 가능한 서버와 프록시 가드레일, 화면 모듈 분리, ESLint·Prettier·CI, 두 패치 평가, 웹 데모(GitHub Pages), 롤 클라이언트 밴픽 세션 읽기, OP.GG 상성 참고, 포지션별 주석, 역할별 주력 챔피언 등록, 랭킹 지연 측정.
+- **실행 증거 (2026-11-28, 패치 16.23.1):** `npm run check`, `npm test` 140개, `npm run smoke`, `npm run qa` 21개 흐름(실제 OP.GG 조회·가짜 롤 클라이언트·메타 통계/개인 기록 fixture 포함), `npm run validate-data`(템플릿 아이템 56개·프로필 173명), `npm run evaluate`(두 패치 212개 시나리오 제약 위반 0건), `npm run bench`(픽 추천 p95 1ms 미만)가 통과한다. GitHub Actions CI가 PR·push마다 check·test·evaluate·build·smoke를 실행한다.
+- **대기:**
   - 2.2·7.4: 챔피언 주석 초안 129명과 포지션별 차이의 사람 검토.
+  - 3.2: 산출 경로는 완료. 개인 기록이 쌓이면 `npm run evaluate -- --records`로 실제 수치를 낸다.
+  - Riot API 키: 오너가 발급하면 `RIOT_API_KEY`로 Riot 집계를 쓴다. 실제 Riot 호출은 키가 없어 fixture로만 검증했다.
 - **범위 밖:** 5.1 Riot 제품 등록·공개 서비스(개인용 도구). 게임 진행 중 상태 연동.
 - 2026-11-28 마무리 작업에서 한 것과 하지 않은 것은 [implementation-status.md](docs/implementation-status.md#2026-11-28-마무리)에 있다.
 
@@ -77,7 +84,7 @@
 | 2.2 | `[Ontology]` `[lane:gate]` `[tdd:required]` 고정 44명 프로필에 부족한 후보를 식별하고 역할·피해·효과 관계를 출처와 검토 상태가 있는 champion 데이터로 확장한다. 의미 주석이 없는 챔피언은 자동 사실 추론 없이 선택 가능하되 coverage 제한을 설명한다. | 불러온 모든 챔피언은 수동 검색·선택·제외 처리 가능하다. 추천 후보는 검토된 역할 근거가 있거나 `데이터 부족` 배지를 보이며, 미주석 champion이 효과 없음으로 간주되지 않는다. | 2.1 | cc:blocked (사람 검토 대기. 16.22.1 카탈로그 173명 전원에 초안 이상 주석 완료 — 129명은 `editorial-draft-v1`/`draft`. 미주석 챔피언의 `데이터 부족` 표시는 신규 챔피언용으로 유지·합성 챔피언 테스트) |
 | 2.3 | `[Feature]` `[lane:gate]` `[tdd:required]` 유형별 예시 build와 OP.GG champion analysis build를 나란히 비교하고, 통계 build를 item ontology의 구매·패치 제약으로 검증하는 어댑터를 만든다. 개인 숙련도 및 조합 상황은 기존 초안에 근거별로 표시한다. | output이 같은 검증 Data Dragon patch를 참조하고, 표시한 모든 item이 해당 patch에서 존재하고 SR 구매 가능·조건 충족이다. provider build scope나 item map이 모호한 제안은 제외 또는 검증 미완료로 표시한다. 추천 이유는 예시 템플릿과 통계 출처를 분리해 보여준다. | 1.1, 2.1 | cc:完了 |
 | 2.4 | `[UI]` `[lane:gate]` `[tdd:required]` 온톨로지 페이지를 구현한다: champion/item 검색과 필터, 선택 노드의 직접 관계 및 근거/출처/patch 표시. | champion과 item을 검색해 관계를 확인할 수 있다. 빈 결과·미주석 데이터·오류 상태가 구분된다. 조회 결과는 현재 catalog patch와 출처를 보여준다. | 1.6, 2.1, 2.2 | cc:完了 |
-| 2.5 | `[UI]` `[lane:gate]` `[tdd:required]` 밴픽 페이지를 구현한다: 사용자 역할, 수동 밴과 양 팀 픽 입력, 다음 선택 슬롯, champion pool/선호/숙련도, 조합 및 검증된 메타 추천. | 이미 밴/픽된 챔피언은 추천에서 제외된다. 사용자가 직접 픽을 반영/수정할 수 있고, 후보별 개인·조합·통계 기여와 데이터 부족 상태가 설명된다. 새로고침 및 초기화 동작이 명확하다. | 1.6, 2.2, 3.1 | cc:blocked (3.1 대기. 통계 기여 표시 외 밴픽 흐름은 `npm run qa`로 확인) |
+| 2.5 | `[UI]` `[lane:gate]` `[tdd:required]` 밴픽 페이지를 구현한다: 사용자 역할, 수동 밴과 양 팀 픽 입력, 다음 선택 슬롯, champion pool/선호/숙련도, 조합 및 검증된 메타 추천. | 이미 밴/픽된 챔피언은 추천에서 제외된다. 사용자가 직접 픽을 반영/수정할 수 있고, 후보별 개인·조합·통계 기여와 데이터 부족 상태가 설명된다. 새로고침 및 초기화 동작이 명확하다. | 1.6, 2.2, 3.1 | cc:完了 (2026-11-28 후보 카드에 메타 통계·개인 기록 기여와 순위 제외 사유를 따로 표시. `npm run qa`로 확인) |
 | 2.6 | `[UI]` `[lane:gate]` `[tdd:required]` 아이템 페이지를 구현한다: 챔피언·patch·draft 조건을 받아 완성 아이템 초안, 조합 경로, 상황별 대안과 근거를 제공한다. | 모든 제안은 동일한 검증 patch와 구매 제약을 만족한다. 근거 없는 최적/승률 주장을 하지 않고, 데이터 부족·상황 의존 항목을 구별한다. 밴픽에서 선택한 챔피언으로 이동할 수 있다. | 1.6, 2.3 | cc:完了 |
 | 2.7 | `[UX]` `[lane:gate]` `[tdd:required]` 세 페이지 공통 내비게이션과 상태 표시를 통합한다. patch/catalog 상태, 사용자의 조회 설정, 프로필 편집/삭제 경로를 일관되게 제공한다. | 세 페이지 간 이동 시 patch와 프로필 조건이 일관된다. 각 화면에서 로딩·오류·데이터 없음 상태와 다음 행동이 보이며, 프로필 전체 삭제가 확인된다. | 2.4, 2.5, 2.6 | cc:完了 |
 
@@ -85,8 +92,8 @@
 
 | Task | 내용 | DoD | Depends | Status |
 |---|---|---|---|---|
-| 3.1 | `[Feature]` `[lane:gate]` `[tdd:required]` provider가 실제 돌려주는 KR, SR solo/duo, 선택 tier cohort, 역할, 패치의 champion stats를 기존 개인화·조합 점수에 결합한다. 사용자 숙련/선호와 메타 빈도를 분리하고 표본 불확실성 가중 방식을 고정한다. | 모든 통계 기여에 champion·patch·region·queue·tier cohort·role·source·fetchedAt·sample/confidence가 연결된다. 요청/응답 스코프 중 unknown·stale·mismatch인 통계는 숫자 0으로 대체하지 않고 랭킹에서 제외하며, 조합·개인 점수만으로 앱이 동작한다. | 1.2, 2.2 | cc:blocked (OP.GG 응답이 지역·패치 반환 범위를 밝히지 않아 `rankingGate`가 열리지 않는다. 정규화·gate·차단 사유 표시는 완료. 2.2 사람 검토도 필요) |
-| 3.2 | `[Eval]` `[lane:gate]` `[tdd:required]` 기준선 추천과 개인화/조합/OP.GG meta contribution을 분리하는 ablation을 고정 evaluation fixture로 비교한다. 시점 또는 패치 holdout과 데이터 누수 점검을 수행한다. | 고정 예제와 patch-separated fixture에서 불가능한 픽/밴·잘못된 아이템 0건. Recall@K/NDCG, coverage, 설명 근거 일치, uncertainty, 누락 fallback을 기준선과 함께 보고한다. 승률 개선은 수치와 독립 표본 근거가 확인되기 전 제품 문구로 사용하지 않는다. | 3.1 | cc:blocked (실제 선택 레이블이 없어 Recall@K·NDCG 미산출, 메타 기여는 3.1 대기. 두 패치 고정·생성 212개 시나리오 제약 위반 0건과 근거 그룹 ablation은 `npm run evaluate`로 완료) |
+| 3.1 | `[Feature]` `[lane:gate]` `[tdd:required]` provider가 실제 돌려주는 KR, SR solo/duo, 선택 tier cohort, 역할, 패치의 champion stats를 기존 개인화·조합 점수에 결합한다. 사용자 숙련/선호와 메타 빈도를 분리하고 표본 불확실성 가중 방식을 고정한다. | 모든 통계 기여에 champion·patch·region·queue·tier cohort·role·source·fetchedAt·sample/confidence가 연결된다. 요청/응답 스코프 중 unknown·stale·mismatch인 통계는 숫자 0으로 대체하지 않고 랭킹에서 제외하며, 조합·개인 점수만으로 앱이 동작한다. | 1.2, 2.2 | cc:完了 (2026-11-28 오너 결정으로 범위 KR·솔랭·골드·최신 패치 고정, OP.GG 요청 기준 반영·Riot API 선택. `src/meta-stats.js`, `scripts/meta-sources.mjs`, `scripts/meta-store.mjs`. 2.2 주석 검토는 별도 대기) |
+| 3.2 | `[Eval]` `[lane:gate]` `[tdd:required]` 기준선 추천과 개인화/조합/OP.GG meta contribution을 분리하는 ablation을 고정 evaluation fixture로 비교한다. 시점 또는 패치 holdout과 데이터 누수 점검을 수행한다. | 고정 예제와 patch-separated fixture에서 불가능한 픽/밴·잘못된 아이템 0건. Recall@K/NDCG, coverage, 설명 근거 일치, uncertainty, 누락 fallback을 기준선과 함께 보고한다. 승률 개선은 수치와 독립 표본 근거가 확인되기 전 제품 문구로 사용하지 않는다. | 3.1 | cc:blocked (개인 기록 축적 대기. 개인 기록을 정답으로 Recall@K·MRR을 내는 경로와 fixture 테스트는 완료 — `npm run evaluate -- --records`. 두 패치 212개 시나리오 제약 위반 0건과 근거 그룹 ablation은 `npm run evaluate`로 완료. 메타 기여 ablation은 시점별 메타 스냅샷이 없어 미산출) |
 
 ### Phase 4: 1차 사용성 완료 [P2]
 
@@ -119,6 +126,7 @@
 | 7.4 | `[Ontology]` `[lane:fast]` `[tdd:required]` 포지션별 의미 주석. 기본 프로필 + 포지션별 차이(`src/role-overrides.js`, 22명)와 흔한 부 포지션 추가(11명). 조합·추천·아이템 초안·그래프 관계가 슬롯 포지션의 프로필을 쓴다. | 같은 챔피언도 포지션에 따라 빌드 유형·피해·특성이 달라지고, 그래프 관계에 적용 포지션이 표시된다. | 2.2 | cc:完了 (사람 검토 대기) |
 | 7.5 | `[Feature]` `[lane:fast]` `[tdd:required]` 역할별 주력 챔피언 등록(2026-11-16). 역할 탭 옆에서 그 역할의 주력을 고르면 챔피언 풀에 넣고 플레이 역할을 그 역할로, 선호도를 최선호로 설정한다(`src/role-mains.js`). | 역할을 바꾸면 그 역할의 주력만 보이고, 해제하면 그 역할에서 빠지며 남은 역할이 없으면 풀에서도 빠진다. 선택 목록은 그 역할 챔피언을 앞에 둔다. | 6.2 | cc:完了 |
 | 7.6 | `[Docs/QA]` `[lane:fast]` 개인용 도구 마무리(2026-11-28). 문서를 실제와 맞추고 README에 스크린샷·실행 방법·구조 요약을 둔다. 랭킹 지연 측정(`npm run bench`)과 온톨로지 카드의 내부 키 노출을 고친다. | `npm test`·`check`·`smoke`·`qa`가 통과하고, 문서의 상태·테스트 수·범위가 코드와 일치한다. | 7.5 | cc:完了 |
+| 7.7 | `[Feature]` `[lane:fast]` `[tdd:required]` 개인 기록(2026-11-28). 클라이언트 연동 중 내 픽 차례 보드·확정 챔피언·포지션·밴·승패를 `.cache/personal-records.json`에 쌓고(`scripts/records-store.mjs`), 챔피언·포지션별 판수·승률을 추천 근거로 쓴다. | 닷지는 기록하지 않고, 소환사 식별 정보를 받지 않으며, 내보내기·전체 삭제가 동작한다. 메타 통계와 개인 기록 기여가 카드에 따로 보인다. | 7.2 | cc:完了 |
 
 ## 결합 전 release gates
 
@@ -161,7 +169,7 @@
 
 ## 실행 시작 안내
 
-남은 작업(3.1·3.2·2.2·7.4)은 모두 오너 결정이나 사람 검토를 기다린다. 결정이 나면 해당 Task의 DoD부터 다시 확인한다.
+남은 작업은 사람 검토(2.2·7.4), 개인 기록 축적 뒤 3.2 수치 산출, Riot API 키 발급 여부다. 결정이 나면 해당 Task의 DoD부터 다시 확인한다.
 
 ## 계획 품질 점검 기록
 
